@@ -298,7 +298,7 @@ fun MainApp(
         )
     }
 
-    // Diálogo: Exportar transcripciones
+    // Diálogo: Exportar transcripciones (no funcional)
     if (showExportDialog) {
         AlertDialog(
             onDismissRequest = { showExportDialog = false },
