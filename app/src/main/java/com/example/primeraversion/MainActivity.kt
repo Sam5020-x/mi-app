@@ -4,33 +4,96 @@ import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationDrawerItem
+import androidx.compose.material3.NavigationDrawerItemDefaults
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.rememberDrawerState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            // Estado que controla el tema oscuro (funcional)
             var isDarkTheme by remember { mutableStateOf(false) }
-
             val colorScheme = if (isDarkTheme) darkColorScheme() else lightColorScheme()
 
             MaterialTheme(colorScheme = colorScheme) {
@@ -53,13 +116,34 @@ fun MainApp(
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
-    // 0 = Home, 1 = Grabaciones
+    // 0 = Inicio, 1 = Transcribe audio (Micrófono), 2 = Grabaciones (Base de datos)
     var selectedTab by remember { mutableIntStateOf(0) }
 
-    // Estados para los cuadros de diálogo del menú
+    // Estados de los diálogos del menú
     var showFontDialog by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
     var fontSizeSlider by remember { mutableFloatStateOf(16f) }
+
+    // Contador continuo (no se detiene al cambiar de pantalla ni abrir el menú)
+    var counter by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1.seconds)
+            counter++
+        }
+    }
+
+    // Rotación continua en sentido horario
+    val infiniteTransition = rememberInfiniteTransition(label = "shapeRotation")
+    val rotation by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 4000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "angle"
+    )
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -86,7 +170,7 @@ fun MainApp(
                     modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                 )
 
-                // Opción 2: Tema oscuro (con toggle de palomita funcional)
+                // Opción 2: Tema oscuro (funcional con palomita)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -133,7 +217,11 @@ fun MainApp(
                 CenterAlignedTopAppBar(
                     title = {
                         Text(
-                            text = if (selectedTab == 0) "Transcribe audio" else "Grabaciones",
+                            text = when (selectedTab) {
+                                0 -> "Inicio"
+                                1 -> "Transcribe audio"
+                                else -> "Grabaciones"
+                            },
                             fontWeight = FontWeight.SemiBold
                         )
                     },
@@ -154,6 +242,11 @@ fun MainApp(
                     NavigationBarItem(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
+                        icon = { Icon(Icons.Default.Mic, contentDescription = "Grabar") }
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 2,
+                        onClick = { selectedTab = 2 },
                         icon = { Icon(Icons.Default.Storage, contentDescription = "Grabaciones") }
                     )
                 }
@@ -164,16 +257,16 @@ fun MainApp(
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                if (selectedTab == 0) {
-                    HomeScreen()
-                } else {
-                    RecordingsScreen()
+                when (selectedTab) {
+                    0 -> NewHomeScreen(rotation = rotation, counter = counter)
+                    1 -> RecordScreen()
+                    2 -> RecordingsScreen()
                 }
             }
         }
     }
 
-    // Cuadro de diálogo: Cambiar tamaño de letra (no funcional, muestra mensaje)
+    // Diálogo: Cambiar tamaño de letra
     if (showFontDialog) {
         AlertDialog(
             onDismissRequest = { showFontDialog = false },
@@ -205,7 +298,7 @@ fun MainApp(
         )
     }
 
-    // Cuadro de diálogo: Exportar transcripciones (no funcional)
+    // Diálogo: Exportar transcripciones
     if (showExportDialog) {
         AlertDialog(
             onDismissRequest = { showExportDialog = false },
@@ -225,8 +318,83 @@ fun MainApp(
 }
 
 @Composable
-fun HomeScreen() {
-    // Animación de presionado para el botón rojo
+fun NewHomeScreen(rotation: Float, counter: Int) {
+    val shapeColor = MaterialTheme.colorScheme.onBackground
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp)
+    ) {
+        // Contador estilizado arriba a la derecha
+        Surface(
+            modifier = Modifier.align(Alignment.TopEnd),
+            shape = RoundedCornerShape(50),
+            color = MaterialTheme.colorScheme.primaryContainer,
+            tonalElevation = 4.dp
+        ) {
+            Text(
+                text = "$counter",
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+            )
+        }
+
+        // Figura de 3 aspas tipo pastilla ahusada girando en sentido horario
+        Canvas(
+            modifier = Modifier
+                .size(210.dp)
+                .align(Alignment.Center)
+                .rotate(rotation)
+        ) {
+            val radius = size.minDimension / 2f
+            val centerX = size.width / 2f
+            val centerY = size.height / 2f
+
+            val baseHalfWidth = radius * 0.27f
+            val tipHalfWidth = radius * 0.16f
+            val armLength = radius * 0.94f
+            val tipCenterY = centerY - armLength + tipHalfWidth
+
+            drawCircle(
+                color = shapeColor,
+                radius = baseHalfWidth * 1.05f,
+                center = center
+            )
+
+            val angles = listOf(0f, 120f, 240f)
+            angles.forEach { angle ->
+                withTransform({
+                    rotate(degrees = angle, pivot = center)
+                }) {
+                    val armPath = Path().apply {
+                        moveTo(centerX - baseHalfWidth, centerY)
+                        lineTo(centerX - tipHalfWidth, tipCenterY)
+                        arcTo(
+                            rect = Rect(
+                                left = centerX - tipHalfWidth,
+                                top = tipCenterY - tipHalfWidth,
+                                right = centerX + tipHalfWidth,
+                                bottom = tipCenterY + tipHalfWidth
+                            ),
+                            startAngleDegrees = 180f,
+                            sweepAngleDegrees = 180f,
+                            forceMoveTo = false
+                        )
+                        lineTo(centerX + baseHalfWidth, centerY)
+                        close()
+                    }
+                    drawPath(path = armPath, color = shapeColor)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun RecordScreen() {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
