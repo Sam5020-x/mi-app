@@ -1,5 +1,10 @@
 package com.example.primeraversion
 
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -16,12 +21,14 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -65,6 +72,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -77,10 +85,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -88,6 +96,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.seconds
+
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -116,7 +125,7 @@ fun MainApp(
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
-    // 0 = Inicio, 1 = Transcribe audio (Micrófono), 2 = Grabaciones (Base de datos)
+    // 0 = Inicio, 1 = Transcribe audio, 2 = Grabaciones
     var selectedTab by remember { mutableIntStateOf(0) }
 
     // Estados de los diálogos del menú
@@ -124,7 +133,7 @@ fun MainApp(
     var showExportDialog by remember { mutableStateOf(false) }
     var fontSizeSlider by remember { mutableFloatStateOf(16f) }
 
-    // Contador continuo (no se detiene al cambiar de pantalla ni abrir el menú)
+    // Contador continuo
     var counter by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -134,7 +143,7 @@ fun MainApp(
     }
 
     // Rotación continua en sentido horario
-    val infiniteTransition = rememberInfiniteTransition(label = "shapeRotation")
+    val infiniteTransition = rememberInfiniteTransition(label = "pillRotation")
     val rotation by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
@@ -144,6 +153,56 @@ fun MainApp(
         ),
         label = "angle"
     )
+
+    // Posición de la píldora (inicia en 0,0 = centro) y límites de pantalla
+    var offsetX by remember { mutableFloatStateOf(0f) }
+    var offsetY by remember { mutableFloatStateOf(0f) }
+    var maxOffsetX by remember { mutableFloatStateOf(120f) }
+    var maxOffsetY by remember { mutableFloatStateOf(240f) }
+
+    // Sensor de acelerómetro para mover la píldora al agitar o inclinar el teléfono
+    DisposableEffect(Unit) {
+        val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+        val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+
+        var baselineX: Float? = null
+        var baselineY: Float? = null
+
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                val x = event.values[0]
+                val y = event.values[1]
+
+                // Guarda la posición inicial al abrir la app para que arranque quieta en el centro
+                if (baselineX == null || baselineY == null) {
+                    baselineX = x
+                    baselineY = y
+                    return
+                }
+
+                val dx = -(x - baselineX)
+                val dy = (y - baselineY)
+
+                // Aplica el movimiento solo si supera un pequeño umbral de vibración
+                if (kotlin.math.abs(dx) > 0.4f) {
+                    offsetX = (offsetX + dx * 2.5f).coerceIn(-maxOffsetX, maxOffsetX)
+                }
+                if (kotlin.math.abs(dy) > 0.4f) {
+                    offsetY = (offsetY + dy * 2.5f).coerceIn(-maxOffsetY, maxOffsetY)
+                }
+            }
+
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+        }
+
+        accelerometer?.let {
+            sensorManager.registerListener(listener, it, SensorManager.SENSOR_DELAY_GAME)
+        }
+
+        onDispose {
+            sensorManager.unregisterListener(listener)
+        }
+    }
 
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -158,7 +217,6 @@ fun MainApp(
                 )
                 HorizontalDivider()
 
-                // Opción 1: Cambiar tamaño de letra
                 NavigationDrawerItem(
                     label = { Text("Cambiar tamaño de letra") },
                     selected = false,
@@ -170,7 +228,6 @@ fun MainApp(
                     modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding)
                 )
 
-                // Opción 2: Tema oscuro (funcional con palomita)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -198,7 +255,6 @@ fun MainApp(
                     )
                 }
 
-                // Opción 3: Exportar transcripciones
                 NavigationDrawerItem(
                     label = { Text("Exportar transcripciones") },
                     selected = false,
@@ -258,7 +314,16 @@ fun MainApp(
                     .padding(innerPadding)
             ) {
                 when (selectedTab) {
-                    0 -> NewHomeScreen(rotation = rotation, counter = counter)
+                    0 -> NewHomeScreen(
+                        rotation = rotation,
+                        counter = counter,
+                        offsetX = offsetX,
+                        offsetY = offsetY,
+                        onBoundsChanged = { maxX, maxY ->
+                            maxOffsetX = maxX
+                            maxOffsetY = maxY
+                        }
+                    )
                     1 -> RecordScreen()
                     2 -> RecordingsScreen()
                 }
@@ -266,7 +331,6 @@ fun MainApp(
         }
     }
 
-    // Diálogo: Cambiar tamaño de letra
     if (showFontDialog) {
         AlertDialog(
             onDismissRequest = { showFontDialog = false },
@@ -298,7 +362,6 @@ fun MainApp(
         )
     }
 
-    // Diálogo: Exportar transcripciones (no funcional)
     if (showExportDialog) {
         AlertDialog(
             onDismissRequest = { showExportDialog = false },
@@ -318,15 +381,30 @@ fun MainApp(
 }
 
 @Composable
-fun NewHomeScreen(rotation: Float, counter: Int) {
-    val shapeColor = MaterialTheme.colorScheme.onBackground
+fun NewHomeScreen(
+    rotation: Float,
+    counter: Int,
+    offsetX: Float,
+    offsetY: Float,
+    onBoundsChanged: (Float, Float) -> Unit
+) {
+    val pillColor = MaterialTheme.colorScheme.primary
+    val canvasSize = 140.dp
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .padding(16.dp)
     ) {
-        // Contador estilizado arriba a la derecha
+        // Calcula los límites reales de la pantalla para que la píldora no se salga
+        val maxX = ((maxWidth - canvasSize) / 2).value.coerceAtLeast(0f)
+        val maxY = ((maxHeight - canvasSize) / 2).value.coerceAtLeast(0f)
+
+        LaunchedEffect(maxX, maxY) {
+            onBoundsChanged(maxX, maxY)
+        }
+
+        // Contador arriba a la derecha
         Surface(
             modifier = Modifier.align(Alignment.TopEnd),
             shape = RoundedCornerShape(50),
@@ -342,53 +420,25 @@ fun NewHomeScreen(rotation: Float, counter: Int) {
             )
         }
 
-        // Figura de 3 aspas tipo pastilla ahusada girando en sentido horario
+        // Píldora de un solo color girando y moviéndose por la pantalla
         Canvas(
             modifier = Modifier
-                .size(210.dp)
+                .size(canvasSize)
                 .align(Alignment.Center)
+                .offset(x = offsetX.dp, y = offsetY.dp)
                 .rotate(rotation)
         ) {
-            val radius = size.minDimension / 2f
-            val centerX = size.width / 2f
-            val centerY = size.height / 2f
+            val pillWidth = size.width * 0.42f
+            val pillHeight = size.height * 0.90f
+            val left = (size.width - pillWidth) / 2f
+            val top = (size.height - pillHeight) / 2f
 
-            val baseHalfWidth = radius * 0.27f
-            val tipHalfWidth = radius * 0.16f
-            val armLength = radius * 0.94f
-            val tipCenterY = centerY - armLength + tipHalfWidth
-
-            drawCircle(
-                color = shapeColor,
-                radius = baseHalfWidth * 1.05f,
-                center = center
+            drawRoundRect(
+                color = pillColor,
+                topLeft = Offset(left, top),
+                size = Size(pillWidth, pillHeight),
+                cornerRadius = CornerRadius(pillWidth / 2f, pillWidth / 2f)
             )
-
-            val angles = listOf(0f, 120f, 240f)
-            angles.forEach { angle ->
-                withTransform({
-                    rotate(degrees = angle, pivot = center)
-                }) {
-                    val armPath = Path().apply {
-                        moveTo(centerX - baseHalfWidth, centerY)
-                        lineTo(centerX - tipHalfWidth, tipCenterY)
-                        arcTo(
-                            rect = Rect(
-                                left = centerX - tipHalfWidth,
-                                top = tipCenterY - tipHalfWidth,
-                                right = centerX + tipHalfWidth,
-                                bottom = tipCenterY + tipHalfWidth
-                            ),
-                            startAngleDegrees = 180f,
-                            sweepAngleDegrees = 180f,
-                            forceMoveTo = false
-                        )
-                        lineTo(centerX + baseHalfWidth, centerY)
-                        close()
-                    }
-                    drawPath(path = armPath, color = shapeColor)
-                }
-            }
         }
     }
 }
