@@ -53,7 +53,7 @@ El uso de la aplicación sigue un flujo sencillo de tres pasos:
 
 ### Para usuarios (Instalación y uso)
 * Dispositivo móvil con **Android 8.0 (API 26) o superior**.
-* Al menos **83 MB** de espacio de almacenamiento disponible.
+* 18 MB de espacio de almacenamiento disponible.
 * **Conexión a internet activa**, necesaria para procesar el reconocimiento de voz y mostrar la transcripción en tiempo real.
 * Permiso de acceso al micrófono y habilitación de **"Instalar aplicaciones de orígenes desconocidos"** en los ajustes de Android.
 
