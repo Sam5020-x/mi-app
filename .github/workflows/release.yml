@@ -16,7 +16,7 @@ jobs:
       - name: Descargar código del repositorio
         uses: actions/checkout@v4
 
-      - name: Configurar Java 17
+      - name: Configurar Java 25
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
