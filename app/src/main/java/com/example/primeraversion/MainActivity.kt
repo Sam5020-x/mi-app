@@ -2779,7 +2779,7 @@
             items.forEachIndexed { idx, rec ->
                 val baseName = sanitizeFileName(rec.title, "Grabacion_${idx + 1}")
 
-                // 1. Adjunta el audio (.wav)
+                // 1. Adjunta el audio (.wav) :D
                 val sourceAudio = File(rec.filePath)
                 if (sourceAudio.exists()) {
                     val targetAudio = File(shareDir, "$baseName.wav")
