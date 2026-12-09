@@ -3,7 +3,10 @@ name: Release Automático APK
 on:
   push:
     branches:
+      - main
       - master
+    paths-ignore:
+      - 'README.md'
 
 permissions:
   contents: write
@@ -28,12 +31,12 @@ jobs:
       - name: Compilar APK
         run: ./gradlew assembleDebug
 
-      - name: Renombrar APK con nombre estándar
-        run: cp app/build/outputs/apk/debug/app-debug.apk MiApp.apk
+      - name: Renombrar APK según la versión del Release
+        run: cp app/build/outputs/apk/debug/app-debug.apk version10${{ github.run_number }}.apk
 
       - name: Crear nuevo Release y subir APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Versión 1.0.${{ github.run_number }}
-          files: MiApp.apk
+          files: version10${{ github.run_number }}.apk
