@@ -85,7 +85,7 @@ Si deseas modificar el código fuente o agregar nuevas funcionalidades en tu com
 
 1. **Clona el repositorio:**
    ```bash
-   git clone [https://github.com/](https://github.com/)Sam5020-x/mi-app.git
+   git clone https://github.com/Sam5020-x/mi-app.git
    ```
 2. **Abre el proyecto en Android Studio:**
    * Inicia **Android Studio 26.1.3 (Quail 3)** y selecciona **Open**.
