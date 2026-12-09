@@ -3,7 +3,7 @@
 ![Plataforma](https://img.shields.io/badge/Plataforma-Android%208.0%2B-3DDC84?logo=android&logoColor=white)
 ![Lenguaje](https://img.shields.io/badge/Kotlin-100%25-7F52FF?logo=kotlin&logoColor=white)
 ![UI](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)
-![Release](https://github.com/Sam5020-x/mi-app/releases/latest/download/version106.apk)
+[![Release](https://img.shields.io/github/v/release/Sam5020-x/mi-app?label=Release)](https://github.com/Sam5020-x/mi-app/releases/latest/download/miapp.apk)
 
 ---
 
@@ -72,7 +72,7 @@ El uso de la aplicación sigue un flujo sencillo de tres pasos:
 ### Instalación directa en Android (Recomendado)
 
 1. Descarga la última versión estable del archivo APK desde el enlace directo de Releases:
-   👉 https://github.com/Sam5020-x/mi-app/releases/latest
+   👉 https://github.com/Sam5020-x/mi-app/releases/latest/download/miapp.apk
 2. Abre el archivo `.apk` desde la barra de notificaciones o desde la app **Archivos / Descargas** de tu teléfono.
 3. Si Android solicita permiso para instalar apps desde tu navegador o gestor de archivos, pulsa **Configuración** y activa **Confiar en esta fuente**.
 4. Pulsa **Instalar** y espera a que finalice el proceso.
