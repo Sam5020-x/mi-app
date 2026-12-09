@@ -31,12 +31,12 @@ jobs:
       - name: Compilar APK
         run: ./gradlew assembleDebug
 
-      - name: Renombrar APK como miapp.apk
-        run: cp app/build/outputs/apk/debug/app-debug.apk miapp.apk
+      - name: Renombrar APK como transcribere.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk transcribere.apk
 
       - name: Crear nuevo Release y subir APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: Versión 1.0.${{ github.run_number }}
-          files: miapp.apk
+          files: transcribere.apk
