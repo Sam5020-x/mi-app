@@ -72,7 +72,9 @@ El uso de la aplicación sigue un flujo sencillo de tres pasos:
 ### Instalación directa en Android (Recomendado)
 
 1. Descarga la última versión estable del archivo APK desde el enlace directo de Releases:
-   👉 [https://github.com/Sam5020-x/transcribere/releases/latest/download/transcribere.apk](https://github.com/Sam5020-x/transcribere/releases/latest/download/transcribere.apk)
+   👉 [https://github.com/Sam5020-x/transcribere/releases/latest/download/transcribere.apk]
+
+(https://github.com/Sam5020-x/transcribere/releases/latest/download/transcribere.apk)
 2. Abre el archivo `.apk` desde la barra de notificaciones o desde la app **Archivos / Descargas** de tu teléfono.
 3. Si Android solicita permiso para instalar apps desde tu navegador o gestor de archivos, pulsa **Configuración** y activa **Confiar en esta fuente**.
 4. Pulsa **Instalar** y espera a que finalice el proceso.
